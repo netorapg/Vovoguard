@@ -27,7 +27,6 @@ fun OnboardingScreen(onComplete: () -> Unit) {
 
     var hasContacts by remember { mutableStateOf(false) }
     var hasPhoneState by remember { mutableStateOf(false) }
-    var hasCallLog by remember { mutableStateOf(false) }
     var isScreeningApp by remember { mutableStateOf(checkScreeningRole()) }
 
     // Re-check screening role whenever the user returns from system settings.
@@ -46,7 +45,6 @@ fun OnboardingScreen(onComplete: () -> Unit) {
     ) { results ->
         hasContacts = results[Manifest.permission.READ_CONTACTS] == true
         hasPhoneState = results[Manifest.permission.READ_PHONE_STATE] == true
-        hasCallLog = results[Manifest.permission.READ_CALL_LOG] == true
     }
 
     val screeningRoleLauncher = rememberLauncherForActivityResult(
@@ -76,8 +74,7 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                 permissionLauncher.launch(
                     arrayOf(
                         Manifest.permission.READ_CONTACTS,
-                        Manifest.permission.READ_PHONE_STATE,
-                        Manifest.permission.READ_CALL_LOG
+                        Manifest.permission.READ_PHONE_STATE
                     )
                 )
             },
@@ -85,7 +82,7 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                 .fillMaxWidth()
                 .height(56.dp)
         ) {
-            Text(if (hasContacts && hasPhoneState && hasCallLog) "✓ Permissões concedidas" else "1. Conceder permissões")
+            Text(if (hasContacts && hasPhoneState) "✓ Permissões concedidas" else "1. Conceder permissões")
         }
 
         Button(
@@ -105,7 +102,7 @@ fun OnboardingScreen(onComplete: () -> Unit) {
 
         Spacer(modifier = Modifier.weight(1f))
 
-        if (hasContacts && hasPhoneState && hasCallLog && isScreeningApp) {
+        if (hasContacts && hasPhoneState && isScreeningApp) {
             Button(
                 onClick = onComplete,
                 modifier = Modifier

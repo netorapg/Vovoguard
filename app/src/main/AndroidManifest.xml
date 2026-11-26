@@ -4,8 +4,6 @@
 
     <!-- Leitura de contatos para a whitelist -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
-    <!-- Leitura do log de chamadas para histórico -->
-    <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <!-- Estado do telefone (necessário para CallScreeningService) -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <!-- Para inicializar o WorkManager após reboot -->
