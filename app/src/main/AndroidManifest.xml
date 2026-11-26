@@ -8,12 +8,8 @@
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <!-- Estado do telefone (necessário para CallScreeningService) -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
-    <!-- Para atender/rejeitar chamadas programaticamente -->
-    <uses-permission android:name="android.permission.ANSWER_PHONE_CALLS" />
     <!-- Para inicializar o WorkManager após reboot -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- Para o WorkManager rodar em background -->
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 
     <application
         android:allowBackup="true"

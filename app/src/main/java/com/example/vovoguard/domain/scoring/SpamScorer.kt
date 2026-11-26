@@ -1,36 +1,37 @@
 package com.example.vovoguard.domain.scoring
 
 import com.example.vovoguard.data.db.CallRecordDao
-import java.util.Calendar
+import java.time.Instant
+import java.time.ZoneId
 
-class SpamScorer(private val dao: CallRecordDao) {
+class SpamScorer(
+    private val dao: CallRecordDao,
+    private val clock: () -> Long = System::currentTimeMillis,
+    private val zone: ZoneId = ZoneId.systemDefault()
+) {
 
     companion object {
         const val THRESHOLD_AUTO_BLOCK = 25
-
-        val TELEMARKETING_PREFIXES = listOf("0800", "0300", "4001", "4003", "4004")
+        const val THRESHOLD_SILENCE = 10
 
         val HIGH_SPAM_DDDS = listOf("61", "71", "81")
+
+        private const val SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000L
     }
 
     suspend fun calculateScore(phoneNumber: String): Int {
         var score = 0
         val normalizedNumber = phoneNumber.filter { it.isDigit() }
 
-        if (TELEMARKETING_PREFIXES.any { normalizedNumber.startsWith(it) }) {
+        if (BrazilianPhoneNumber.isTelemarketing(normalizedNumber)) {
             score += 30
         }
 
-        val ddd = when {
-            normalizedNumber.startsWith("55") -> normalizedNumber.substring(2, 4)
-            normalizedNumber.length >= 2 -> normalizedNumber.substring(0, 2)
-            else -> ""
-        }
-        if (ddd in HIGH_SPAM_DDDS) {
+        if (BrazilianPhoneNumber.ddd(normalizedNumber) in HIGH_SPAM_DDDS) {
             score += 15
         }
 
-        val sevenDaysAgo = System.currentTimeMillis() - (7 * 24 * 60 * 60 * 1000L)
+        val sevenDaysAgo = clock() - SEVEN_DAYS_MS
         val callCount = dao.countCallsSince(normalizedNumber, sevenDaysAgo)
         score += when {
             callCount >= 10 -> 40
@@ -40,24 +41,21 @@ class SpamScorer(private val dao: CallRecordDao) {
             else            -> 0
         }
 
-        val timestamps = dao.getCallTimestamps(normalizedNumber)
-        val afterHoursCalls = timestamps.count {timestamp ->
-            val cal = Calendar.getInstance().apply { timeInMillis = timestamp }
-            val hour = cal.get(Calendar.HOUR_OF_DAY)
+        val afterHoursCalls = dao.getCallTimestamps(normalizedNumber).count { timestamp ->
+            val hour = Instant.ofEpochMilli(timestamp).atZone(zone).hour
             hour < 8 || hour >= 20
         }
         if (afterHoursCalls >= 3) {
             score += 20
         }
 
-        val callsPerDay = timestamps
-            .groupBy { timestamp ->
-                Calendar.getInstance().apply { timeInMillis = timestamp }
-                    .get(Calendar.DAY_OF_YEAR)
-            }
+        // Days in the last week with 3+ calls; grouping by full date avoids
+        // merging the same day-of-year across different years.
+        val busyDays = dao.getCallTimestampsSince(normalizedNumber, sevenDaysAgo)
+            .groupBy { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
             .values
             .count { it.size >= 3 }
-        score += callsPerDay * 10
+        score += busyDays * 10
 
         return score
     }

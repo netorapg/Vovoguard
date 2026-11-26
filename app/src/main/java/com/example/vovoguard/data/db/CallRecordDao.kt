@@ -28,6 +28,13 @@ interface CallRecordDao {
     suspend fun getCallTimestamps(number: String): List<Long>
 
     @Query("""
+        SELECT timestamp FROM call_records
+        WHERE phoneNumber = :number
+        AND timestamp > :since
+    """)
+    suspend fun getCallTimestampsSince(number: String, since: Long): List<Long>
+
+    @Query("""
         SELECT COUNT(*) FROM call_records
         WHERE decision IN ('SILENCE', 'REJECT')
         AND timestamp > :startOfMonth

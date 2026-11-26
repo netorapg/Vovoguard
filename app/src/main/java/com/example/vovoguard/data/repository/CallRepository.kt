@@ -42,7 +42,11 @@ class CallRepository(private val context: Context) {
             return Pair(CallDecision.REJECT, score)
         }
 
-        return Pair(CallDecision.SILENCE, score)
+        if (score >= SpamScorer.THRESHOLD_SILENCE) {
+            return Pair(CallDecision.SILENCE, score)
+        }
+
+        return Pair(CallDecision.ALLOW, score)
     }
 
     suspend fun recordCall(rawNumber: String, decision: CallDecision, score: Int) {

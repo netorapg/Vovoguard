@@ -22,8 +22,11 @@ class VovoCallScreeningService : CallScreeningService() {
     }
 
     override fun onScreenCall(callDetails: Call.Details) {
-        val phoneNumber = callDetails.handle?.schemeSpecificPart ?: run {
-            respondToCall(callDetails, buildRejectResponse())
+        // Hidden/private numbers (hospitals, clinics, public services often call this way)
+        // are let through: blocking them risks missing an important call.
+        val phoneNumber = callDetails.handle?.schemeSpecificPart
+        if (phoneNumber.isNullOrBlank()) {
+            respondToCall(callDetails, buildResponse(CallDecision.ALLOW))
             return
         }
 
